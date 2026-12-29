@@ -31,3 +31,6 @@ site/
 .runs/
 
 results/calibrated_paired_predictions.csv
+
+# Keep local competition archives and extracted files private.
+/data/

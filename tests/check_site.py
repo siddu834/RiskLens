@@ -59,9 +59,23 @@ def check(page, url):
     assert get('#sensitivity').is_hidden()
     assert get('#saveScenario').is_disabled()
     get('[data-preset="steady"]').click()
+    get('.topbar nav a[href="#benchmark"]').click()
+    get('#researchBody').wait_for()
+    assert get('#modelBoard tr').count() == 7
+    assert get('#foldDiffs div').count() == 5
+    assert get('#shapRanks div').count() == 8
+    initial = get('#apGain').inner_text()
+    get('#opponent').select_option('XGBoost base')
+    assert get('#apGain').inner_text() != initial
+    assert get('#curveKey').inner_text() == 'XGBoost base'
+    for mode in ('roc', 'bins', 'pr'):
+        get(f'[data-curve="{mode}"]').click()
+        assert get('#benchPlot polyline').count() == 2
+        if mode == 'bins':
+            assert get('#benchPlot circle').count() > 2
     for width in (1360, 800, 390, 320):
         page.set_viewport_size({'width': width, 'height': 850})
-        for name in ('overview', 'lab', 'thresholds', 'results', 'data'):
+        for name in ('overview', 'lab', 'thresholds', 'benchmark', 'results', 'data'):
             get(f'.topbar nav a[href="#{name}"]').click()
             get('#'+name).wait_for()
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (name, width)

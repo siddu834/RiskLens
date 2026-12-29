@@ -1,0 +1,9 @@
+# Tested CPU-only benchmark environment on Linux x86_64 and Python 3.12.
+# Install separately from the original notebook environment.
+numpy==2.3.5
+pandas==2.2.3
+scipy==1.17.0
+scikit-learn==1.8.0
+imbalanced-learn==0.14.2
+xgboost-cpu==3.4.1
+threadpoolctl==3.6.0

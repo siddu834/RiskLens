@@ -6,11 +6,34 @@ On 30,000 held-out records, the calibrated XGBoost model caught **994 of 2,005 c
 
 [Open RiskLens](https://siddu834.github.io/RiskLens/) · [Prediction lab](https://siddu834.github.io/RiskLens/#lab) · [Threshold explorer](https://siddu834.github.io/RiskLens/#thresholds) · [Test evidence](results/final_test_metrics.json) · [Reproduction report](docs/reproduction_report.md)
 
+## Which model earns its complexity?
+
+The expanded study compares **seven model variants on five matched folds**, keeping identical profiles together and calibrating on separate rows. The original course evaluation above remains fixed. The new benchmark uses only the 120,000 development records.
+
+| Model | Pooled average precision | ROC-AUC | Brier score ↓ | Cases detected in 6,000 reviews |
+|---|---:|---:|---:|---:|
+| XGBoost with six added features | **0.40334** | 0.86454 | **0.04894** | **2,899** |
+| XGBoost without those features | 0.39920 | **0.86470** | 0.04907 | 2,873 |
+| Random forest | 0.39578 | 0.86328 | 0.04923 | 2,872 |
+| Neural network (32 → 16) | 0.38574 | 0.86064 | 0.04956 | 2,871 |
+| Logistic regression | 0.37849 | 0.85513 | 0.05033 | 2,842 |
+| Class-weighted logistic regression | 0.37640 | 0.85653 | 0.05054 | 2,826 |
+| SMOTE + logistic regression | 0.37637 | 0.85592 | 0.05047 | 2,828 |
+
+![Paired average precision differences with 95% intervals across five folds](figures/benchmark.svg)
+
+**The extra features helped modestly.** Adding six credit-history and household features improved mean fold AP by 0.00415 (approximate 95% interval 0.00241–0.00588, Holm-adjusted p = 0.0080). This translated to 26 additional detected cases in the top 5% of scores. ROC-AUC decreased slightly. The tests are exploratory because training sets overlap and there are only five folds.
+
+**The largest limitation remains.** Of 2,623 development cases with all prior late counts at zero, engineered XGBoost caught only one at that budget. The neural network caught eight. None of the seven approaches recovered many of those cases. This motivates looking for better early-warning inputs before deploying a more complex model.
+
+[Read the experiment and limitations](docs/benchmark.md) · [Compare fold scores](results/benchmark_folds.csv) · [Inspect feature engineering](src/benchmark.py) · [Check the statistical tests](src/research_report.py)
+
 ## Try the experiment
 
 1. Open the overview and move the threshold from **23% to 10%**. On 120,000 development records, this catches **1,504 additional cases** and creates **8,743 additional false alarms**. Open Thresholds to download both rows as a CSV. The original test results stay fixed.
 2. In the prediction lab, select **Recent missed payments** and **Keep as comparison**. Under Profile sensitivity, vary the number of 90-day late payments. Select a bar to apply that change and choose **Restore** to return to the original inputs.
-3. In Results, compare the two calibrated models under the same review budget. Then inspect recall by repayment history on the held-out test set.
+3. In Benchmark, change the comparator from Neural net to XGBoost base to isolate the effect of the six features. Switch between precision–recall, ROC and calibration.
+4. In Results, compare the two calibrated models under the same review budget. Then inspect recall by repayment history on the held-out test set.
 
 The prediction lab runs five calibrated XGBoost models in your browser. It uses fictional profiles, keeps comparisons in memory and sends no inputs to a server. The sensitivity chart reruns the model for each value. It cannot establish causal effects.
 
@@ -25,7 +48,21 @@ python -m http.server 8000 --directory site
 
 Open [localhost:8000](http://localhost:8000/). The build writes to the ignored `site/` directory and leaves source exports unchanged. For full training, use the pinned Python environment below.
 
-## Study design
+## Reproduce the extended benchmark
+
+Use Python 3.12 on Linux in a separate environment. Download the original [Kaggle files](https://www.kaggle.com/competitions/GiveMeSomeCredit/data) under the competition terms. Place `cs-training.csv` in `data/` and include `cs-test.csv` for the optional feature-shift audit. The sample submission is never used as ground truth.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-benchmark.txt
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=2 python scripts/run_benchmark.py
+python scripts/build_site.py
+```
+
+This produces aggregate curves, calibration bins, TreeSHAP rankings, paired tests, fold scores and the figure above. The raw data and individual out-of-fold predictions stay out of Git. See [the benchmark guide](docs/benchmark.md) for how to interpret the outputs.
+
+## Original study design
 
 We compare logistic regression, random forest and XGBoost on development folds and evaluate a frozen, isotonic-calibrated ensemble on a separate holdout. The target is serious delinquency (90 days past due or worse) within two years.
 
@@ -94,7 +131,7 @@ Each of the five models uses its own fold-specific preprocessing and isotonic ca
 
 The threshold chart and CSV use development out-of-fold predictions. Profile estimates use the frozen ensemble fitted on development data. Changing the explorer cutoff leaves both the lab reference threshold and the final test report at 0.23.
 
-## Reproduce the Analysis
+## Reproduce the original notebook analysis
 
 Use Python 3.13. From the repository root:
 
@@ -166,7 +203,7 @@ python -m playwright install chromium
 python tests/check_site.py
 ```
 
-This checks threshold synchronization, CSV contents, scenario restore, invalid inputs and navigation at four screen widths.
+This checks the model comparison charts, threshold synchronization, CSV contents, scenario restore, invalid inputs and navigation at four screen widths.
 
 The lightweight checks cover sentinel handling, missing values, training-only capping, prediction shape, metric arithmetic, strict JSON, and packaged website assets. GitHub Actions runs these checks on pushes and pull requests. They are smoke/regression checks, not proof of predictive quality.
 
@@ -242,14 +279,16 @@ RiskLens/
 
 - Extend the completed calibrated-model comparison to independently collected data.
 - Conduct a detailed fairness evaluation.
-- Explore additional machine learning models.
+- Investigate features available before the first recorded late payment and validate them on independent data.
 - Validate on later time periods and borrower-disjoint data when identifiers become available.
 
 ## AI-use disclosure and responsibility
 
 We used OpenAI Codex for assistance with code development, experiment execution, debugging, visualization and editing. We reviewed the methods and results and take responsibility for the submitted conclusions.
 
-## Team contributions
+The post-course benchmark and interface extensions were developed with OpenAI Codex. The original submission and its authorship are documented below.
+
+## Original course team contributions
 
 - **G Surya Siddardha Reddy:** Led data access and auditing, preprocessing, baseline and model comparisons, and probability calibration.
 - **Marimireddy Deekshith Reddy:** Led evaluation design, threshold and error analysis, website interactions, reproducibility checks, and deployment.

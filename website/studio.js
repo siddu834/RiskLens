@@ -5,6 +5,7 @@ const pages = {
   overview: ['overview', 'snapshot', 'question'],
   lab: ['lab'],
   thresholds: ['thresholds'],
+  benchmark: ['benchmark'],
   results: ['results', 'errors', 'limits', 'conclusion'],
   data: ['data', 'preprocess', 'methods', 'evaluation', 'reproduce', 'disclosure'],
 };

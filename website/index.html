@@ -18,7 +18,7 @@
       <a class="brand" href="#overview"><img src="favicon.svg" width="34" height="34" alt="" />RiskLens</a>
       <nav aria-label="Main navigation">
         <a href="#overview">Overview</a><a href="#lab">Prediction lab</a><a href="#thresholds">Thresholds</a
-        ><a href="#results">Results</a><a href="#data">Methods</a>
+        ><a href="#benchmark">Benchmark</a><a href="#results">Results</a><a href="#data">Methods</a>
       </nav>
       <a class="repo" href="https://github.com/siddu834/RiskLens">GitHub →</a>
     </header>
@@ -29,11 +29,11 @@
           <h1>What does a<br />risk model <em>miss?</em></h1>
           <p class="lead">
             A model can rank borrowers well and still miss half the cases of serious delinquency. Move the
-            threshold to see why.
+            threshold to see the tradeoff.
           </p>
           <div class="actions">
             <a class="button" href="#lab">Try the prediction lab <span>→</span></a
-            ><a class="text-link" href="#errors">Inspect errors →</a>
+            ><a class="text-link" href="#benchmark">Compare models →</a>
           </div>
         </div>
         <aside class="scope" aria-labelledby="scopeTitle">
@@ -420,9 +420,176 @@
           scores are selection-influenced. A nested or external evaluation would strengthen the comparison.
         </div>
       </section>
+      <section class="section" id="benchmark">
+        <div class="section-head">
+          <span class="index">DEVELOPMENT STUDY &nbsp; / &nbsp; 120,000 RECORDS</span>
+          <h2>Does a more complex model help?</h2>
+          <p>
+            Compare seven approaches on the same five folds. We kept identical profiles together and set aside
+            calibration data inside each training fold. The prediction lab still runs the original frozen
+            ensemble.
+          </p>
+        </div>
+        <p id="researchStatus" role="status">Loading benchmark results…</p>
+        <div id="researchBody" hidden>
+          <div class="bench-tools">
+            <label
+              >Compare XGBoost with
+              <select id="opponent"></select>
+            </label>
+            <div class="segmented" aria-label="Choose comparison chart">
+              <button data-curve="pr" aria-pressed="true">Precision–recall</button>
+              <button data-curve="roc" aria-pressed="false">ROC</button>
+              <button data-curve="bins" aria-pressed="false">Calibration</button>
+            </div>
+          </div>
+          <div class="bench-grid">
+            <figure class="bench-plot">
+              <div class="bench-key"><span>XGBoost</span><span id="curveKey"></span></div>
+              <div id="benchPlot" role="img"></div>
+              <figcaption class="micro" id="curveHelp"></figcaption>
+            </figure>
+            <aside class="bench-finding">
+              <span class="index">PAIRED COMPARISON</span>
+              <strong id="apGain"></strong>
+              <p>Mean change in fold average precision (AP) with XGBoost.</p>
+              <div id="foldDiffs"></div>
+              <p id="intervalText"></p>
+              <p id="testInterpretation" aria-live="polite"></p>
+            </aside>
+          </div>
+          <details>
+            <summary>How strong is the evidence?</summary>
+            <p id="pValues"></p>
+            <p>
+              We calculated a two-sided paired t-test using the five AP differences. The training sets
+              overlap, so the primary comparison inflates the standard error using the validation-to-training
+              ratio and applies Holm’s adjustment across six comparisons. The interval is per comparison. With
+              five folds, these tests are exploratory.
+            </p>
+            <p>
+              Fold averages and pooled AP can differ. Pooling ranks records across all folds at once. In the
+              paired tests, each fold has its own ranking.
+            </p>
+          </details>
+          <article>
+            <span class="index">MODEL PERFORMANCE</span>
+            <h3>Seven approaches, one review budget</h3>
+            <p>
+              Each model ranks the same 120,000 development records. Compare the top 6,000 scores, then see
+              how many cases with no recorded late payments each model detects.
+            </p>
+            <div class="table-wrap">
+              <table>
+                <caption>
+                  Out-of-fold results after calibration. Lower Brier score and log loss indicate smaller
+                  probability errors.
+                </caption>
+                <thead>
+                  <tr>
+                    <th>Model</th>
+                    <th>AP ↑</th>
+                    <th>ROC-AUC ↑</th>
+                    <th>Brier ↓</th>
+                    <th>Log loss ↓</th>
+                    <th>Cases caught</th>
+                    <th>Of those, no prior late payments</th>
+                  </tr>
+                </thead>
+                <tbody id="modelBoard"></tbody>
+              </table>
+            </div>
+            <p class="micro" id="budgetNote"></p>
+          </article>
+          <article class="bench-grid">
+            <div>
+              <span class="index">CLASS IMBALANCE</span>
+              <h3>What happens to probability estimates?</h3>
+              <p>
+                Class weights and SMOTE change the training signal. The calibration split keeps the observed
+                class balance. Compare probability error before and after fitting a sigmoid on that split.
+              </p>
+              <div class="table-wrap">
+                <table>
+                  <caption>
+                    Brier score, lower is better
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th>Model</th>
+                      <th>Raw</th>
+                      <th>Calibrated</th>
+                    </tr>
+                  </thead>
+                  <tbody id="calTable"></tbody>
+                </table>
+              </div>
+              <p class="micro">
+                SMOTE creates interpolated profiles that can include fractional late counts. This limits how
+                realistic synthetic records are.
+              </p>
+            </div>
+            <div>
+              <span class="index">TREE SHAP</span>
+              <h3>Which inputs moved the score?</h3>
+              <p>
+                Mean absolute contributions on 5,000 validation profiles from the engineered XGBoost models.
+                Larger bars indicate more movement in the raw log-odds score.
+              </p>
+              <div id="shapRanks"></div>
+              <p class="micro">
+                The bars show magnitude only. Related features can share importance. These values cannot
+                explain a change in an individual’s calibrated probability or establish causation.
+              </p>
+            </div>
+          </article>
+          <details>
+            <summary>Inspect feature distributions, missingness and data shift</summary>
+            <p>
+              Development statistics after cleaning invalid ages and sentinel values, before capping. Spearman
+              correlation measures the rank association with the target. The KS distance compares observed
+              values with Kaggle’s unlabeled file. A value of zero indicates matching empirical distributions.
+            </p>
+            <div class="table-wrap">
+              <table>
+                <caption id="auditNote"></caption>
+                <thead>
+                  <tr>
+                    <th>Feature</th>
+                    <th>Missing</th>
+                    <th>Case rate if missing</th>
+                    <th>Case rate if observed</th>
+                    <th>1st %ile</th>
+                    <th>Median</th>
+                    <th>99th %ile</th>
+                    <th>Spearman</th>
+                    <th>KS distance</th>
+                    <th>Missingness change (pp)</th>
+                  </tr>
+                </thead>
+                <tbody id="researchAudit"></tbody>
+              </table>
+            </div>
+            <p class="micro">
+              Rates for very small groups are unreliable. The case rate for missing late counts includes
+              codes 96 and 98, which we treat as unknown. A distribution difference cannot establish a drop in predictive quality. The competition file
+              contains no observed outcomes.
+            </p>
+          </details>
+          <div class="download-row">
+            <a href="data/benchmark.json">Benchmark data ↓</a>
+            <a href="https://github.com/siddu834/RiskLens/blob/main/results/benchmark_folds.csv"
+              >Fold scores →</a
+            >
+            <a href="https://github.com/siddu834/RiskLens/blob/main/docs/benchmark.md"
+              >Methods and limitations →</a
+            >
+          </div>
+        </div>
+      </section>
       <section id="results" class="section">
         <div class="section-head">
-          <span class="index">06 / RESULTS</span>
+          <span class="index">06 / ORIGINAL STUDY</span>
           <h2>Better ranking. Still substantial error.</h2>
         </div>
         <div class="two-col">
@@ -1034,5 +1201,6 @@ python -m http.server 8000 --directory site</code></pre>
     <script src="inference.js"></script>
     <script src="studio.js"></script>
     <script src="app.js"></script>
+    <script src="benchmark.js"></script>
   </body>
 </html>

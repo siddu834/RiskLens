@@ -1,141 +1,161 @@
-async function setupDetectionWindow() {
-  const slider = document.querySelector('#scopeCut');
-  const result = document.querySelector('#scopeResult');
-  try {
-    const response = await fetch('data/threshold_metrics.json');
-    if (!response.ok) throw new Error('Threshold data unavailable');
-    const rows = await response.json();
-    const field = document.querySelector('#dotField');
-    const dots = Array.from({length: 100}, () => field.appendChild(document.createElement('i')));
-    function update() {
-      const threshold = Number(slider.value) / 100;
-      const row = rows.find(item => item.threshold === threshold);
-      const caught = Math.round(row.recall * 100);
-      dots.forEach((dot, index) => dot.classList.toggle('caught', index < caught));
-      document.querySelector('#cutValue').textContent = threshold.toFixed(2);
-      result.textContent = caught + '% caught · ' + (100 - caught) + '% missed';
-      slider.setAttribute('aria-valuetext', threshold.toFixed(2));
-    }
-    update();
-    slider.disabled = false;
-    slider.addEventListener('input', update);
-  } catch {
-    result.textContent = 'Threshold data could not load. Refresh to try again.';
-  }
-}
-setupDetectionWindow();
+'use strict';
 
-const rooms = [
-  ['overview', 'Overview', ['.studio', '#question']],
-  ['lab', 'Prediction lab', ['#lab']],
-  ['results', 'Model evidence', ['#results', '#errors', '#limits', '#conclusion']],
-  ['data', 'Research notebook', ['#data', '#preprocess', '#methods', '#evaluation', '#reproduce', '#disclosure']]
-];
-const navigation = document.createElement('nav');
-navigation.className = 'workspace-nav';
-navigation.setAttribute('aria-label', 'Research workspace');
-const links = rooms.map(([id, label]) => {
-  const link = document.createElement('a');
-  link.href = '#' + id;
-  link.textContent = label;
-  navigation.append(link);
-  return link;
-});
-document.querySelector('.studio').id = 'overview';
-document.querySelector('main').prepend(navigation);
-const topbar = document.querySelector('.topbar');
-topbar.style.position = 'sticky';
-topbar.style.top = '0';
-function updateNavigationOffsets() {
-  const headerHeight = topbar.offsetHeight;
-  const narrow = matchMedia('(max-width:1000px)').matches;
-  navigation.style.top = (headerHeight + (narrow ? 0 : 12)) + 'px';
-  const offset = headerHeight + (narrow ? navigation.offsetHeight : 0) + 12;
-  document.documentElement.style.scrollPaddingTop = offset + 'px';
-  document.querySelectorAll('main > section, #thresholds').forEach(section => {
-    section.style.scrollMarginTop = '0';
-  });
-  document.querySelector('.prediction-panel').style.top = offset + 'px';
-}
-const navigationResize = new ResizeObserver(updateNavigationOffsets);
-navigationResize.observe(topbar);
-navigationResize.observe(navigation);
-updateNavigationOffsets();
-let currentRoom = -1;
-function openRoom() {
+// Keep existing section links shareable, including links into the research notes.
+const pages = {
+  overview: ['overview', 'snapshot', 'question'],
+  lab: ['lab'],
+  thresholds: ['thresholds'],
+  results: ['results', 'errors', 'limits', 'conclusion'],
+  data: ['data', 'preprocess', 'methods', 'evaluation', 'reproduce', 'disclosure'],
+};
+function openPage() {
   const target = document.getElementById(location.hash.slice(1));
-  const active = rooms.findIndex(([, , selectors]) =>
-    selectors.some(selector => target && document.querySelector(selector).contains(target)));
-  const nextRoom = Math.max(0, active);
-  if (nextRoom === currentRoom) return;
-  currentRoom = nextRoom;
-  // Span the active sections and footer so hidden sections leave no grid gaps.
-  navigation.style.setProperty('--visible-rows', rooms[nextRoom][2].length + 1);
-  rooms.forEach(([, , selectors], index) => {
-    const visible = index === nextRoom;
-    links[index].setAttribute('aria-current', visible ? 'page' : 'false');
-    for (const selector of selectors) document.querySelector(selector).hidden = !visible;
-  });
-  if (target && target !== document.querySelector('main')) target.scrollIntoView({behavior:'instant', block:'start'});
-  else window.scrollTo({top:0, behavior:'instant'});
-}
-window.addEventListener('hashchange', openRoom);
-openRoom();
-
-const utilization = document.getElementById('RevolvingUtilizationOfUnsecuredLines');
-const scrubber = document.createElement('div');
-scrubber.className = 'utilization-control';
-scrubber.innerHTML = '<label for="utilDial">Explore credit utilization <output id="utilValue"></output></label><input id="utilDial" type="range" min="0" max="200" step="1"><small>Adjust from 0% to 200% to recalculate this profile with the other inputs held fixed.</small>';
-document.querySelector('#inputFields').before(scrubber);
-const dial = scrubber.querySelector('input');
-function syncDial() {
-  dial.value = Math.round(Number(utilization.value) * 100);
-  scrubber.querySelector('output').textContent = utilization.value === '' ? '—' : Number((Number(utilization.value) * 100).toFixed(1)) + '%';
-}
-dial.addEventListener('input', () => {
-  utilization.value = Number(dial.value) / 100;
-  utilization.dispatchEvent(new Event('input', {bubbles:true}));
-  estimate();
-});
-utilization.addEventListener('input', syncDial);
-document.querySelectorAll('[data-preset]').forEach(button => button.addEventListener('click', syncDial));
-syncDial();
-
-// Each stationary hit area plays its own note while the glyph moves inside it.
-const hoverMotion = matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)');
-const pianoControls = '.brand, .topbar nav a, .workspace-nav a, .actions a, .preset-row button, .segmented button, .download-row a';
-for (const control of document.querySelectorAll(pianoControls)) {
-  const walker = document.createTreeWalker(control, NodeFilter.SHOW_TEXT);
-  const nodes = [];
-  while (walker.nextNode()) nodes.push(walker.currentNode);
-  for (const node of nodes) {
-    if (!node.textContent.trim()) continue;
-    const fragment = document.createDocumentFragment();
-    for (const word of node.textContent.split(/(\s+)/u)) {
-      if (!word.trim()) { fragment.append(word); continue; }
-      const group = document.createElement('i');
-      group.style.cssText = 'display:inline-block;font-style:inherit';
-      for (const char of word) {
-        const key = document.createElement('i');
-        key.style.cssText = 'display:inline-block;font-style:inherit';
-        const glyph = key.cloneNode();
-        glyph.style.pointerEvents = 'none';
-        glyph.style.position = 'relative';
-        glyph.textContent = char;
-        key.append(glyph);
-        key.addEventListener('pointerenter', event => {
-          if (!hoverMotion.matches || event.pointerType === 'touch') return;
-          for (const animation of glyph.getAnimations()) animation.cancel();
-          glyph.animate([
-            { top:'0em' },
-            { top:'-0.24em', offset:0.35 },
-            { top:'0em' }
-          ], {duration:300, easing:'ease-in-out'});
-        });
-        group.append(key);
-      }
-      fragment.append(group);
-    }
-    node.replaceWith(fragment);
+  const id = target?.closest('main > section')?.id;
+  const active = Object.keys(pages).find((key) => pages[key].includes(id)) || 'overview';
+  for (const [key, sections] of Object.entries(pages)) {
+    const link = document.querySelector('.topbar nav a[href="#' + key + '"]');
+    link.setAttribute('aria-current', key === active ? 'page' : 'false');
+    for (const name of sections) document.getElementById(name).hidden = key !== active;
   }
+  if (id && id !== active) target.scrollIntoView({ behavior: 'instant' });
+  else window.scrollTo({ top: 0, behavior: 'instant' });
+}
+window.addEventListener('hashchange', openPage);
+openPage();
+const topbar = document.querySelector('.topbar');
+new ResizeObserver(() => {
+  document.documentElement.style.setProperty('--offset', topbar.offsetHeight + 14 + 'px');
+}).observe(topbar);
+
+// Both controls use the same out-of-fold table and the same selected row.
+function drawOverview(rows) {
+  const line = (key) => rows.map((row) => [row.threshold * 500, 180 * (1 - row[key])].join(',')).join(' ');
+  $('plot').innerHTML = `<svg viewBox="0 0 500 180" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="wash" x2="0" y2="1"><stop stop-color="#62e8bf" stop-opacity=".26"/><stop offset="1" stop-color="#62e8bf" stop-opacity=".02"/></linearGradient></defs>
+    <path d="M0 0H500M0 45H500M0 90H500M0 135H500M0 180H500M0 0V180M125 0V180M250 0V180M375 0V180M500 0V180" stroke="#355556" stroke-dasharray="3 4"/>
+    <polygon points="0,180 ${line('recall')} 500,180" fill="url(#wash)"/>
+    <polyline points="${line('recall')}" fill="none" stroke="#76efd0" stroke-width="3"/>
+    <polyline points="${line('precision')}" fill="none" stroke="#ffbe77" stroke-width="3"/>
+    <g id="cursor"><path d="M0 0V180" stroke="white" stroke-dasharray="4 3"/>
+    <circle id="dotR" r="5" fill="#76efd0" stroke="#092f31" stroke-width="2"/>
+    <circle id="dotP" r="5" fill="#ffbe77" stroke="#092f31" stroke-width="2"/></g>
+    </svg><span>100%</span><span>50%</span><span>0%</span>`;
+  $('scopeCut').disabled = false;
+  $('export').disabled = false;
+  $('scopeCut').oninput = () => selectCut(Number($('scopeCut').value) / 100);
+  $('plot').onclick = (event) => {
+    const box = $('plot').getBoundingClientRect();
+    selectCut(Math.round((100 * (event.clientX - box.left)) / box.width) / 100);
+  };
+  $('export').onclick = () => {
+    const keys = ['threshold', 'tp', 'fp', 'fn', 'tn', 'precision', 'recall', 'f1_score', 'flag_rate'];
+    const lines = ['development_oof,' + keys.join(',')];
+    for (const [name, cut] of [
+      ['original', 0.23],
+      ['selected', Number($('thresholdSlider').value)],
+    ]) {
+      const row = rows.find((r) => r.threshold === cut);
+      lines.push([name, ...keys.map((k) => row[k])].join(','));
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/csv' }));
+    a.download = 'risklens-development.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+}
+function selectCut(value) {
+  $('thresholdSlider').value = value;
+  updateMetrics();
+}
+function showOverview(row, baseline) {
+  const x = Math.round(row.threshold * 100);
+  $('cutValue').textContent = x + '%';
+  $('scopeCut').value = x;
+  $('scopeCut').setAttribute('aria-valuetext', x + '%');
+  $('cursor').setAttribute('transform', 'translate(' + x * 5 + ',0)');
+  $('dotR').setAttribute('cy', 180 * (1 - row.recall));
+  $('dotP').setAttribute('cy', 180 * (1 - row.precision));
+  $('heroRecall').textContent = pct(row.recall);
+  $('heroPrecision').textContent = row.tp + row.fp ? pct(row.precision) : '—';
+  $('plot').setAttribute(
+    'aria-label',
+    'At ' + x + '% the recall is ' + pct(row.recall) + ' and precision is ' + $('heroPrecision').textContent,
+  );
+  $('scopeResult').textContent =
+    num(row.tp) + ' of ' + num(row.tp + row.fn) + ' cases caught · ' + num(row.fp) + ' false alarms';
+  const difference = (n, noun) =>
+    n === 0 ? 'the same number of ' + noun : num(Math.abs(n)) + (n > 0 ? ' more ' : ' fewer ') + noun;
+  $('versus').textContent =
+    row === baseline
+      ? 'At the original 23% cutoff, ' +
+        num(row.tp + row.fp) +
+        ' of 120,000 development records are flagged. Change the cutoff to compare.'
+      : 'Compared with 23%, this catches ' +
+        difference(row.tp - baseline.tp, 'cases') +
+        ' and produces ' +
+        difference(row.fp - baseline.fp, 'false alarms') +
+        '.';
+  document
+    .querySelectorAll('[data-threshold]')
+    .forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.threshold) === row.threshold)));
+}
+
+function syncDial() {
+  const raw = $(fields[0][0]).value;
+  $('utilDial').value = Math.round(Number(raw) * 100);
+  $('utilValue').textContent =
+    raw === '' ? '—' : pct(Number(raw), 0) + (raw > 2 ? ' (above slider range)' : '');
+}
+function setupLab() {
+  $('utilDial').oninput = () => applyField(0, Number($('utilDial').value) / 100);
+  $(fields[0][0]).addEventListener('input', syncDial);
+  $('vary').onchange = showSensitivity;
+  $('clear').onclick = () => {
+    savedScenario = null;
+    $('restore').hidden = $('clear').hidden = true;
+    $('comparison').textContent = 'Keep one estimate, change an input and compare the two.';
+    if (!$('saveScenario').disabled) $('saveScenario').focus();
+  };
+  $('restore').onclick = () => {
+    for (const [key] of fields) $(key).value = savedScenario.input[key] ?? '';
+    $('profileForm').dispatchEvent(new Event('input'));
+    syncDial();
+    estimate();
+  };
+}
+function applyField(index, value) {
+  const input = $(fields[index][0]);
+  input.value = value;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  estimate();
+}
+function showSensitivity() {
+  if (!lastPrediction) return;
+  const { input, probability } = lastPrediction;
+  const index = Number($('vary').value);
+  const key = fields[index][0];
+  const counts = key.includes('Days');
+  const format = (n) => (counts ? String(n) : pct(n, 0));
+  const steps = counts ? [0, 1, 2, 3, 4, 5] : [0, 0.25, 0.5, 0.75, 1, 1.25];
+  const options = Array.from(new Set([...steps, input[key]])).sort((a, b) => a - b);
+  $('sweepText').textContent =
+    'Current estimate ' + pct(probability) + '. Differences are in percentage points (pp).';
+  const group = $('sweep');
+  group.replaceChildren();
+  for (const n of options) {
+    const score = n === input[key] ? probability : RiskLens.predict(model, { ...input, [key]: n });
+    const delta = (score - probability) * 100;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-pressed', String(n === input[key]));
+    const label = counts && (n === 96 || n === 98) ? 'Unknown' : format(n);
+    button.innerHTML = `<span>${label}</span><i><b style="width:${100 * score}%"></b></i><strong>${pct(score)}</strong><span>${n === input[key] ? 'Current' : (delta > 0 ? '+' : '') + delta.toFixed(1) + ' pp'}</span>`;
+    button.onclick = () => {
+      applyField(index, n);
+      group.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+    };
+    group.append(button);
+  }
+  $('sensitivity').hidden = false;
 }

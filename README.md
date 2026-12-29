@@ -1,18 +1,33 @@
-# RiskLens - Serious Delinquency Prediction & Evaluation
+# RiskLens
 
-We study the probability that a borrower experiences serious delinquency within two years using the Give Me Some Credit dataset.
+**How many serious delinquencies does a model miss even when its ROC-AUC reaches 0.8694?**
 
-We compare logistic regression, random forest and XGBoost using development cross-validation, then evaluate a frozen calibrated model on a separate holdout. On the website, visitors can test hypothetical profiles, compare scenarios and explore the tradeoff between missed cases and false alarms. Our conclusions concern this historical dataset.
+On 30,000 held-out records, the calibrated XGBoost model caught **994 of 2,005 cases** at the original 23% threshold. It missed 1,011 and raised 1,443 false alarms. Of the misses, 626 had no recorded late payments. These results describe a historical benchmark and cannot establish who should receive credit.
 
----
+[Open RiskLens](https://siddu834.github.io/RiskLens/) · [Prediction lab](https://siddu834.github.io/RiskLens/#lab) · [Threshold explorer](https://siddu834.github.io/RiskLens/#thresholds) · [Test evidence](results/final_test_metrics.json) · [Reproduction report](docs/reproduction_report.md)
 
-## Project Overview
+## Try the experiment
 
-Credit risk assessment is an important problem in financial institutions. Identifying customers who may experience serious delinquency can help support better lending decisions.
+1. Open the overview and move the threshold from **23% to 10%**. On 120,000 development records, this catches **1,504 additional cases** and creates **8,743 additional false alarms**. Open Thresholds to download both rows as a CSV. The original test results stay fixed.
+2. In the prediction lab, select **Recent missed payments** and **Keep as comparison**. Under Profile sensitivity, vary the number of 90-day late payments. Select a bar to apply that change and choose **Restore** to return to the original inputs.
+3. In Results, compare the two calibrated models under the same review budget. Then inspect recall by repayment history on the held-out test set.
 
-RiskLens uses machine learning to estimate credit default risk and provides an interactive website to explore model performance and classification thresholds.
+The prediction lab runs five calibrated XGBoost models in your browser. It uses fictional profiles, keeps comparisons in memory and sends no inputs to a server. The sensitivity chart reruns the model for each value. It cannot establish causal effects.
 
-**This project studies historical prediction performance and error tradeoffs.**
+## Run the website locally
+
+The checked-in exports are enough for the website. From the repository root, run the following with Python 3.10 or newer.
+
+```bash
+python scripts/build_site.py
+python -m http.server 8000 --directory site
+```
+
+Open [localhost:8000](http://localhost:8000/). The build writes to the ignored `site/` directory and leaves source exports unchanged. For full training, use the pinned Python environment below.
+
+## Study design
+
+We compare logistic regression, random forest and XGBoost on development folds and evaluate a frozen, isotonic-calibrated ensemble on a separate holdout. The target is serious delinquency (90 days past due or worse) within two years.
 
 ## Dataset
 
@@ -73,26 +88,11 @@ The analysis includes:
 - False-negative prediction investigation.
 - False-positive prediction investigation.
 
-## Interactive Website
+## Browser inference and validation
 
-[Live GitHub Pages website](https://siddu834.github.io/RiskLens/)
+Each of the five models uses its own fold-specific preprocessing and isotonic calibration. The original validation compared JavaScript with Python on 200 synthetic profiles and 30,000 held-out rows. The maximum probability difference was below 0.00002 (0.002 percentage points). All held-out classifications agreed at 0.23. The repository includes the synthetic test fixtures. Private row-level checks require local data.
 
-The static website includes a **real input-based prediction lab**: all ten features, fictional presets, missing-value handling, and a saved-scenario comparison. Five exported XGBoost members with their own preprocessing and isotonic maps run entirely in JavaScript; inputs are neither transmitted nor stored. The separate threshold explorer reads **development out-of-fold** metrics and lets visitors change illustrative error costs. ROC, precision-recall and calibration charts explain the evaluation. Final-test results are labeled separately.
-
-Browser probabilities match Python within 0.00002 (0.002 percentage points) over 200 synthetic cases and all 30,000 held-out rows. All held-out classifications at 0.23 agree. Small differences arise from float32 arithmetic and interpolation; displayed probabilities use one decimal percentage point.
-
-To run it locally from the project root:
-
-```bash
-python scripts/build_site.py
-python -m http.server 8000 --directory site
-```
-
-Then open:
-
-```text
-http://localhost:8000/
-```
+The threshold chart and CSV use development out-of-fold predictions. Profile estimates use the frozen ensemble fitted on development data. Changing the explorer cutoff leaves both the lab reference threshold and the final test report at 0.23.
 
 ## Reproduce the Analysis
 
@@ -158,9 +158,19 @@ node tests/test_browser.cjs
 python scripts/build_site.py
 ```
 
-Checks cover sentinel handling, missing values, training-only capping, prediction shape, metric arithmetic, strict JSON, and packaged website assets. GitHub Actions runs these checks on pushes and pull requests. They are smoke/regression checks, not proof of predictive quality.
+For an optional end-to-end check after building, install Playwright and its Chromium browser in your development environment.
 
-The Pages workflow publishes the generated `site/` directory, including figures. Enable GitHub Pages with **GitHub Actions** as its source in repository settings. Verify a successful deployment before adding a live demo URL to a resume.
+```bash
+python -m pip install playwright
+python -m playwright install chromium
+python tests/check_site.py
+```
+
+This checks threshold synchronization, CSV contents, scenario restore, invalid inputs and navigation at four screen widths.
+
+The lightweight checks cover sentinel handling, missing values, training-only capping, prediction shape, metric arithmetic, strict JSON, and packaged website assets. GitHub Actions runs these checks on pushes and pull requests. They are smoke/regression checks, not proof of predictive quality.
+
+The Pages workflow publishes the generated `site/` directory, including figures. Enable GitHub Pages with **GitHub Actions** as its source in repository settings.
 
 ## Project Structure
 

@@ -38,3 +38,34 @@ def test_test_metrics_match_confusion_matrix():
     assert row['precision'] == pytest.approx(row['tp'] / (row['tp'] + row['fp']))
     assert row['recall'] == pytest.approx(row['tp'] / (row['tp'] + row['fn']))
     assert row['f1_score'] == pytest.approx(2 * row['tp'] / (2 * row['tp'] + row['fp'] + row['fn']))
+
+
+def test_overview_matches_fixed_results_and_audit():
+    from html.parser import HTMLParser
+
+    class Overview(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.ids = set()
+            self.anchors = set()
+            self.meters = []
+
+        def handle_starttag(self, tag, attrs):
+            attrs = dict(attrs)
+            if 'id' in attrs:
+                assert attrs['id'] not in self.ids
+                self.ids.add(attrs['id'])
+            if tag == 'a' and attrs.get('href', '').startswith('#'):
+                self.anchors.add(attrs['href'][1:])
+            if tag == 'meter':
+                self.meters.append((int(attrs['value']), int(attrs['max'])))
+
+    overview = Overview()
+    overview.feed((ROOT / 'website/index.html').read_text(encoding='utf-8'))
+    assert overview.anchors <= overview.ids
+    metrics = json.loads((ROOT / 'results/final_test_metrics.json').read_text())
+    evidence = json.loads((ROOT / 'website/data/evidence.json').read_text())
+    assert metrics == evidence['final_metrics']
+    groups = json.loads((ROOT / 'results/data_audit.json').read_text())['history_at_threshold_023']
+    assert overview.meters == [(r['positives'] - r['missed'], r['positives']) for r in groups[:2]]
+    assert sum(r['missed'] for r in groups) == metrics['fn']

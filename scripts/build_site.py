@@ -52,7 +52,6 @@ def build():
     exports['chart_data.json'] = charts
     for filename, value in exports.items():
         serialized = json.dumps(value, separators=(',', ':'), allow_nan=False) + '\n'
-        (data / filename).write_text(serialized, encoding='utf-8')
         (destination / 'data' / filename).write_text(serialized, encoding='utf-8')
     metrics = json.loads((ROOT / 'results/final_test_metrics.json').read_text(encoding='utf-8'),
                          parse_constant=reject_constant)
@@ -80,7 +79,6 @@ def build():
         value = json.loads(path.read_text(encoding='utf-8'), parse_constant=reject_constant)
         compact = json.dumps(value, separators=(',', ':'), allow_nan=False) + '\n'
         path.write_text(compact, encoding='utf-8')
-        (data / path.relative_to(destination / 'data')).write_text(compact, encoding='utf-8')
     assets = Assets()
     assets.feed((destination / 'index.html').read_text(encoding='utf-8'))
     for relative in assets.paths:

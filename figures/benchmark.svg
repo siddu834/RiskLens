@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 450" role="img" aria-labelledby="title">
+<title id="title">Engineered XGBoost minus each comparator in average precision</title>
+<rect width="1020" height="450" rx="16" fill="#0b3133"/>
+<g font-family="Arial, sans-serif" fill="white">
+<text x="34" y="42" font-size="26" fill="#ecf9f4" font-weight="700" text-anchor="start">How much did XGBoost gain in average precision?</text>
+<text x="34" y="73" font-size="17" fill="#98d6ca" font-weight="400" text-anchor="start">Five paired development folds  /  120,000 records  /  Approximate 95% intervals</text>
+<text x="34" y="115" font-size="15" fill="#a7d9d0" font-weight="400" text-anchor="start">Compared with</text>
+<text x="815" y="115" font-size="15" fill="#a7d9d0" font-weight="400" text-anchor="middle">Mean gain</text>
+<text x="937" y="115" font-size="15" fill="#a7d9d0" font-weight="400" text-anchor="middle">Holm p</text>
+<text x="238.0" y="115" font-size="14" fill="#a7d9d0" font-weight="400" text-anchor="middle">0.000</text>
+<path d="M238.0 128V381" stroke="#396263" stroke-dasharray="4 4"/>
+<text x="361.75" y="115" font-size="14" fill="#a7d9d0" font-weight="400" text-anchor="middle">0.008</text>
+<path d="M361.75 128V381" stroke="#396263" stroke-dasharray="4 4"/>
+<text x="485.5" y="115" font-size="14" fill="#a7d9d0" font-weight="400" text-anchor="middle">0.017</text>
+<path d="M485.5 128V381" stroke="#396263" stroke-dasharray="4 4"/>
+<text x="609.25" y="115" font-size="14" fill="#a7d9d0" font-weight="400" text-anchor="middle">0.025</text>
+<path d="M609.25 128V381" stroke="#396263" stroke-dasharray="4 4"/>
+<text x="733.0" y="115" font-size="14" fill="#a7d9d0" font-weight="400" text-anchor="middle">0.034</text>
+<path d="M733.0 128V381" stroke="#396263" stroke-dasharray="4 4"/>
+<text x="34" y="155" font-size="17" fill="#ecf9f4" font-weight="400" text-anchor="start">SMOTE logistic</text>
+<path d="M529.66 149H733.0 M529.66 143v12 M733.0 143v12" stroke="#76efd0" stroke-width="2"/>
+<circle cx="631.33" cy="149" r="6" fill="#76efd0"/>
+<text x="815" y="155" font-size="17" fill="#76efd0" font-weight="700" text-anchor="middle">+0.0268</text>
+<text x="937" y="155" font-size="17" fill="#ecf9f4" font-weight="400" text-anchor="middle">0.0023</text>
+<text x="34" y="198" font-size="17" fill="#ecf9f4" font-weight="400" text-anchor="start">Balanced logistic</text>
+<path d="M532.02 192H729.17 M532.02 186v12 M729.17 186v12" stroke="#76efd0" stroke-width="2"/>
+<circle cx="630.59" cy="192" r="6" fill="#76efd0"/>
+<text x="815" y="198" font-size="17" fill="#76efd0" font-weight="700" text-anchor="middle">+0.0267</text>
+<text x="937" y="198" font-size="17" fill="#ecf9f4" font-weight="400" text-anchor="middle">0.0023</text>
+<text x="34" y="241" font-size="17" fill="#ecf9f4" font-weight="400" text-anchor="start">Logistic</text>
+<path d="M499.56 235H700.44 M499.56 229v12 M700.44 229v12" stroke="#76efd0" stroke-width="2"/>
+<circle cx="600.0" cy="235" r="6" fill="#76efd0"/>
+<text x="815" y="241" font-size="17" fill="#76efd0" font-weight="700" text-anchor="middle">+0.0246</text>
+<text x="937" y="241" font-size="17" fill="#ecf9f4" font-weight="400" text-anchor="middle">0.0023</text>
+<text x="34" y="284" font-size="17" fill="#ecf9f4" font-weight="400" text-anchor="start">Neural net</text>
+<path d="M293.17 278H692.36 M293.17 272v12 M692.36 272v12" stroke="#76efd0" stroke-width="2"/>
+<circle cx="492.77" cy="278" r="6" fill="#76efd0"/>
+<text x="815" y="284" font-size="17" fill="#76efd0" font-weight="700" text-anchor="middle">+0.0173</text>
+<text x="937" y="284" font-size="17" fill="#ecf9f4" font-weight="400" text-anchor="middle">0.0479</text>
+<text x="34" y="327" font-size="17" fill="#ecf9f4" font-weight="400" text-anchor="start">Random forest</text>
+<path d="M250.09 321H443.8 M250.09 315v12 M443.8 315v12" stroke="#76efd0" stroke-width="2"/>
+<circle cx="346.94" cy="321" r="6" fill="#76efd0"/>
+<text x="815" y="327" font-size="17" fill="#76efd0" font-weight="700" text-anchor="middle">+0.0074</text>
+<text x="937" y="327" font-size="17" fill="#ecf9f4" font-weight="400" text-anchor="middle">0.0479</text>
+<text x="34" y="370" font-size="17" fill="#ecf9f4" font-weight="400" text-anchor="start">XGBoost base</text>
+<path d="M273.46 364H324.44 M273.46 358v12 M324.44 358v12" stroke="#ffbe77" stroke-width="2"/>
+<circle cx="298.95" cy="364" r="6" fill="#ffbe77"/>
+<text x="815" y="370" font-size="17" fill="#ffbe77" font-weight="700" text-anchor="middle">+0.0041</text>
+<text x="937" y="370" font-size="17" fill="#ecf9f4" font-weight="400" text-anchor="middle">0.0080</text>
+<text x="34" y="418" font-size="16" fill="#c8e3dc" font-weight="400" text-anchor="start">Orange isolates the six engineered features. Intervals are per comparison. Holm adjusts all six tests.</text>
+</g></svg>
